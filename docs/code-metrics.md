@@ -4,12 +4,16 @@ This repository includes a reusable, dependency-free Python script that generate
 
 ## What It Measures
 
-- Authored commits over the last 12 months
-- Commits per day, averaged by month
-- Lines changed per day, averaged by month
-- Added, deleted, and net changed lines
+- Authored commits over the last 12 months, in total and per month
+- Lines changed per month, with added and deleted totals
 - Active coding days
-- Source language percentages by lines of code
+- Source lines of code and the language mix by lines of code
+
+The two monthly charts are columns on a zero baseline with the peak month labeled. The current month is drawn lighter and marked as month to date.
+
+## Light and dark themes
+
+The card is a single SVG that carries both themes. It follows the viewer's `prefers-color-scheme` setting, so it needs no `<picture>` element or second file. The language mix uses a fixed five-colour palette plus gray for "Other", chosen to stay distinguishable for colour-blind readers in both themes.
 
 The language mix is based on source LOC, not GitHub's byte-based language API. JSON and YAML config/data files are excluded from the language denominator, and Jupyter notebooks count code-cell lines instead of raw notebook JSON.
 

@@ -1,69 +1,51 @@
-# Hey, I'm Victor Sotero
+# Victor Sotero
 
-> Computer scientist from Brazil, building data systems at scale in Sweden.
+**Senior Data Engineer · Databricks, AWS and data platform engineering · Gothenburg, Sweden**
 
-Senior Data Engineer based in Gothenburg. Over the past 5+ years I've helped design pipelines that processed over a billion transactions, migrated terabyte-scale platforms to the cloud, and built marketing data systems from scratch for companies with hundreds of locations. I care about clean architecture, data governance, and making complex systems feel simple.
+[![Databricks Certified Data Engineer Associate](https://img.shields.io/badge/Databricks%20Certified-Data%20Engineer%20Associate-FF3621?style=flat&logo=databricks&logoColor=white)](https://linkedin.com/in/victor-sotero)
+[![LinkedIn](https://img.shields.io/badge/LinkedIn-victor--sotero-0A66C2?style=flat)](https://linkedin.com/in/victor-sotero)
+[![CV and portfolio](https://img.shields.io/badge/CV%20%26%20portfolio-website-232F3E?style=flat)](https://main.d303nf19xanwnb.amplifyapp.com/)
+[![Email](https://img.shields.io/badge/Email-victorvcdb%40gmail.com-EA4335?style=flat)](mailto:victorvcdb@gmail.com)
 
-* * *
+I build and operate data platforms on Databricks and AWS. Over the past five years that has meant vehicle telemetry and EU Data Act delivery in automotive, a marketing data platform for a 650-store retailer, a terabyte-scale move from on-premises Hadoop to AWS, and Kafka change data capture for a digital bank. I'm a computer scientist from Brazil, now based in Sweden.
 
-## 🔭 Where I've been
+## What I work on now
 
-- **Zeekr Technology Europe** — Part of the team building an EU-integrated data platform that unites scattered data sources across European operations, helping shape the approach to EU Data Act compliance and governance.
-- **JCPenney** — Played a key role in bringing the Marketing Technology data platform in-house, replacing an outsourced solution. Helped design the pipelines, migrate the data, and keep Big Data processing running smoothly across 650+ store locations on AWS.
-- **Adobe** — Contributed to the migration of terabyte-scale workloads from on-premises Cloudera/Hive to AWS EMR and S3 — work that meaningfully reduced operational costs and improved scalability.
-- **Banco Inter** — Helped migrate legacy SQL procedures to PySpark and process billions of CDC transactions via Kafka into Delta Tables for one of Brazil's largest digital banks.
+Senior Data Engineer at **Geely Technology Europe** (through Software by Quokka), on the EU data platform behind Zeekr, Lynk & Co and Geely.
 
-* * *
+- **Vehicle telemetry ingestion.** Kafka to Delta Lake raw and silver layers on Databricks, deployed with Asset Bundles and covered by automated tests.
+- **EU Data Act data delivery.** Dictionary-driven PySpark transformations, vehicle identifier masking and automated export validation, promoted through DEV, TEST and PROD release gates.
+- **Unity Catalog metadata and lineage.** Inventory and lineage published to MySQL and reconciled against native Databricks lineage.
+- **Platform delivery.** GitLab CI/CD, service-principal authentication, Terraform, and AWS CodeArtifact package access for Databricks clusters.
+- **Cost allocation.** AWS Cost and Usage Report collection with scoped cross-account IAM access, and shared SQL warehouse spend attributed by query activity.
 
-## 🛠 Tech Stack
+## Experience
 
-**Languages**
-`Python` `SQL` `TypeScript`
+| Period | Where | What I did |
+| --- | --- | --- |
+| 2025 – now | **Geely Technology Europe / Zeekr Technology Europe** | EU data platform on Databricks, Unity Catalog and AWS: ADAS and telemetry pipelines, EU Data Act delivery, lineage, backup planning and cost allocation. |
+| 2024 – 2025 | **JCPenney** (through Globant) | Brought the Marketing Technology data platform in-house. PySpark on AWS EMR, orchestrated with Airflow, loading Redshift. |
+| 2022 – 2023 | **Adobe** (through Globant) | Migrated terabyte-scale Creative Cloud workloads from on-premises Cloudera and Hive to AWS EMR and S3. |
+| 2022 | **Banco Inter** (through Dadosfera) | Moved SQL procedures to PySpark and curated Kafka CDC data into Delta tables on AWS EMR. |
+| 2021 – 2022 | **Ciclic** | Led a data catalog rollout and built Airflow and dbt pipelines into Redshift. |
 
-**Data Processing**
-`PySpark` `Apache Spark` `Databricks` `Delta Lake` `dbt`
+## Stack
 
-**Cloud & Infrastructure**
-`AWS EMR` `S3` `Redshift` `Glue` `Terraform` `Docker` `Cloudera` `Trino`
+| Area | Tools |
+| --- | --- |
+| **Databricks** | Unity Catalog, Delta Lake, Jobs and Workflows, Asset Bundles, SQL warehouses |
+| **AWS** | S3, Glue, Redshift, EMR, IAM, CodeArtifact |
+| **Processing** | Python, SQL, PySpark, Apache Spark, Kafka, change data capture |
+| **Delivery** | Terraform, GitLab CI/CD, GitHub Actions, Docker, Airflow, dbt |
 
-**Orchestration & CI/CD**
-`Airflow` `GitLab CI/CD` `GitHub Actions` `Oozie`
+## Code metrics
 
-**Streaming & Integration**
-`Kafka` `Change Data Capture`
+![Code activity card: commits and lines changed per month over the last 12 months, with language share by source lines of code](assets/code-metrics.svg)
 
-**Data Architecture**
-`Data Lakehouse` `Data Modeling` `ETL/ELT`
+<sub>Refreshed daily by a GitHub Actions workflow in this repository. The generator is a dependency-free Python script you can reuse: see [docs/code-metrics.md](docs/code-metrics.md).</sub>
 
-* * *
+## Background
 
-## 📊 Code Metrics
-
-![Code velocity chart showing 1407 commits, 4.07 commits per day, 5.2k lines changed per day, monthly trend lines, and source LOC language percentages led by TypeScript 49%](assets/code-metrics.svg)
-
-<sub>Generated with the reusable [code metrics SVG generator](docs/code-metrics.md).</sub>
-
-## 📌 What I'm up to
-
-- Building EU-compliant data platforms at **Zeekr** with Databricks, Unity Catalog, and Terraform
-- Designing governance and ingestion pipelines for cross-border data operations
-- Exploring AI-driven data augmentation and NLP side projects
-- Always looking for better ways to make data accessible and trustworthy
-
-* * *
-
-## 📚 Background
-
-I started in academia — researching educational technologies and NLP for chatbot interactions at university in Maceió, Brazil. That research background shaped how I think about problems: methodically, with an eye for what the data is actually telling you.
-
-- **Databricks Certified** Data Engineer Associate
-- **University of Michigan** — Machine Learning & Data Visualization certifications
-- **CSEDU International Conference** — Published research on educational technologies in medical education
-
-* * *
-
-## 📫 Let's connect
-
-[![LinkedIn](https://img.shields.io/badge/LinkedIn-victor--sotero-0A66C2?style=flat&logo=linkedin&logoColor=white)](https://linkedin.com/in/victor-sotero)
-[![Portfolio](https://img.shields.io/badge/CV%20%26%20Portfolio-amplifyapp-FF9900?style=flat&logo=aws-amplify&logoColor=white)](https://main.d303nf19xanwnb.amplifyapp.com/)
-[![Email](https://img.shields.io/badge/Email-victorvcdb@gmail.com-EA4335?style=flat&logo=gmail&logoColor=white)](mailto:victorvcdb@gmail.com)
+- **Databricks Certified Data Engineer Associate**, issued February 2025 and valid until February 2027.
+- **BSc in Computer Science**, Universidade Federal de Alagoas, Brazil.
+- **Published research** at CSEDU 2019 on educational technologies in medical education, after earlier NLP research on chatbot interactions.
