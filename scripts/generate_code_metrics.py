@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate a GitHub profile code velocity SVG.
+"""Generate a GitHub profile code activity SVG.
 
 The script intentionally uses only the Python standard library so it can be
 copied into a profile README repository and run from GitHub Actions without
@@ -8,6 +8,7 @@ installing dependencies.
 
 
 import argparse
+import calendar
 import io
 import json
 import math
@@ -26,7 +27,7 @@ from xml.sax.saxutils import escape
 
 GITHUB_API = "https://api.github.com"
 CARD_WIDTH = 920
-CARD_HEIGHT = 640
+CARD_HEIGHT = 556
 MAX_FILE_SIZE = 1048576  # 1MB
 MAX_ARCHIVE_WORKERS = 4
 
@@ -125,23 +126,36 @@ BLOCK_COMMENT = {
     "Vue": [("/*", "*/"), ("<!--", "-->")],
 }
 
-LANG_COLORS = {
-    "Astro": "#ff5d01",
-    "CSS": "#663399",
-    "Dockerfile": "#384d54",
-    "HCL": "#844fba",
-    "HTML": "#e34c26",
-    "Java": "#b07219",
-    "JavaScript": "#f1e05a",
-    "Jupyter Notebook": "#da5b0b",
-    "Other": "#94a3b8",
-    "PowerShell": "#012456",
-    "Python": "#3572a5",
-    "SCSS": "#c6538c",
-    "Shell": "#89e051",
-    "SQL": "#336790",
-    "TypeScript": "#3178c6",
+# Categorical slots for the language mix, in fixed order. The light and dark
+# values are the same hues stepped for each surface, so the card stays legible
+# in both GitHub themes.
+SERIES_LIGHT = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac"]
+SERIES_DARK = ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b"]
+
+THEME_LIGHT = {
+    "surface": "#ffffff",
+    "tile": "#f6f8fa",
+    "border": "#d8dee4",
+    "grid": "#e6e9ed",
+    "text": "#191919",
+    "text2": "#666666",
+    "other": "#9aa1a9",
 }
+THEME_DARK = {
+    "surface": "#191919",
+    "tile": "#212121",
+    "border": "#333333",
+    "grid": "#2e2e2e",
+    "text": "#efefef",
+    "text2": "#9c9c9c",
+    "other": "#6b6b6b",
+}
+
+CARD_PADDING = 32
+PLOT_TOP = 262
+PLOT_BASE = 386
+CHART_WIDTH = 408
+CHART_AXIS_WIDTH = 44
 
 
 @dataclass(frozen=True)
@@ -760,200 +774,216 @@ def build_card(
     )
 
 
-def line_path(values: list[float], x: float, y: float, width: float, height: float) -> tuple[str, str, float]:
-    max_value = max(values) if values else 1
-    max_value = max(max_value, 1)
-    points = []
-    for index, value in enumerate(values):
-        px = x + (width / max(1, len(values) - 1)) * index
-        py = y + height - (value / max_value) * height
-        points.append((round(px, 1), round(py, 1)))
-    line = " ".join(("M" if index == 0 else "L") + f" {px} {py}" for index, (px, py) in enumerate(points))
-    first_x, _ = points[0]
-    last_x, last_y = points[-1]
-    area = f"{line} L {last_x} {y + height} L {first_x} {y + height} Z"
-    return line, area, max_value
+def nice_ceiling(value: float) -> float:
+    """Round a chart maximum up to a clean axis value (1, 2, 2.5, 5 or 10 times a power of ten)."""
+    if value <= 0:
+        return 1.0
+    magnitude = 10 ** math.floor(math.log10(value))
+    for step in (1, 2, 2.5, 5, 10):
+        candidate = step * magnitude
+        if candidate >= value:
+            return float(candidate)
+    return float(10 * magnitude)
+
+
+def column_path(x: float, top: float, width: float, baseline: float, radius: float = 4.0) -> str:
+    """A column with a rounded data end and a square baseline."""
+    radius = min(radius, width / 2, max(0.0, baseline - top))
+    left, right = round(x, 1), round(x + width, 1)
+    top = round(top, 1)
+    return (
+        f"M {left} {baseline} L {left} {round(top + radius, 1)} "
+        f"Q {left} {top} {round(left + radius, 1)} {top} "
+        f"L {round(right - radius, 1)} {top} "
+        f"Q {right} {top} {right} {round(top + radius, 1)} "
+        f"L {right} {baseline} Z"
+    )
+
+
+def is_partial_month(month: MonthMetric) -> bool:
+    try:
+        year, month_number = (int(part) for part in month.month.split("-"))
+    except ValueError:
+        return False
+    return month.days < calendar.monthrange(year, month_number)[1]
+
+
+def theme_css(theme: dict[str, str], series: list[str]) -> str:
+    tokens = [f"--{name}: {value};" for name, value in theme.items()]
+    tokens += [f"--s{index}: {color};" for index, color in enumerate(series, start=1)]
+    return " ".join(tokens)
 
 
 def render_svg_defs() -> str:
-    return """<defs>
-    <linearGradient id="card" x1="0" y1="0" x2="920" y2="640" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#08111f"/><stop offset="0.55" stop-color="#101827"/><stop offset="1" stop-color="#16111f"/>
-    </linearGradient>
-    <linearGradient id="accent" x1="44" y1="40" x2="876" y2="40" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#2dd4bf"/><stop offset="0.5" stop-color="#58a6ff"/><stop offset="1" stop-color="#f97316"/>
-    </linearGradient>
-    <linearGradient id="commitFill" x1="0" y1="290" x2="0" y2="392" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#58a6ff" stop-opacity="0.38"/><stop offset="1" stop-color="#58a6ff" stop-opacity="0"/>
-    </linearGradient>
-    <linearGradient id="lineFill" x1="0" y1="290" x2="0" y2="392" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#f97316" stop-opacity="0.42"/><stop offset="1" stop-color="#f97316" stop-opacity="0"/>
-    </linearGradient>
-    <filter id="shadow" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx="0" dy="16" stdDeviation="20" flood-color="#020617" flood-opacity="0.48"/></filter>
-    <clipPath id="langClip"><rect x="54" y="504" width="812" height="14" rx="7"/></clipPath>
+    font = "-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif"
+    series_rules = "\n      ".join(f".s{index} {{ fill: var(--s{index}); }}" for index in range(1, len(SERIES_LIGHT) + 1))
+    bar_width = CARD_WIDTH - 2 * CARD_PADDING
+    return f"""<defs>
+    <clipPath id="langClip"><rect x="{CARD_PADDING}" y="470" width="{bar_width}" height="12" rx="6"/></clipPath>
     <style>
-      .title { font: 800 28px Segoe UI, Inter, Arial, sans-serif; fill: #f8fafc; }
-      .sub { font: 500 13px Segoe UI, Inter, Arial, sans-serif; fill: #9fb0c3; }
-      .stat { font: 800 28px Segoe UI, Inter, Arial, sans-serif; fill: #f8fafc; }
-      .label { font: 700 11px Segoe UI, Inter, Arial, sans-serif; fill: #9fb0c3; letter-spacing: .04em; }
-      .panelTitle { font: 800 15px Segoe UI, Inter, Arial, sans-serif; fill: #e5edf7; }
-      .axis { font: 600 10px Segoe UI, Inter, Arial, sans-serif; fill: #64748b; }
-      .legend { font: 650 12px Segoe UI, Inter, Arial, sans-serif; fill: #d6e2ef; }
-      .legendPct { font: 800 12px Segoe UI, Inter, Arial, sans-serif; fill: #f8fafc; text-anchor: end; }
-      .note { font: 700 12px Segoe UI, Inter, Arial, sans-serif; fill: #7dd3fc; }
-      .muted { font: 650 12px Segoe UI, Inter, Arial, sans-serif; fill: #94a3b8; }
+      svg {{ {theme_css(THEME_LIGHT, SERIES_LIGHT)} }}
+      @media (prefers-color-scheme: dark) {{
+        svg {{ {theme_css(THEME_DARK, SERIES_DARK)} }}
+      }}
+      text {{ font-family: {font}; }}
+      .surface {{ fill: var(--surface); stroke: var(--border); }}
+      .tile {{ fill: var(--tile); }}
+      .grid {{ stroke: var(--grid); stroke-width: 1; }}
+      .title {{ font-size: 22px; font-weight: 600; fill: var(--text); }}
+      .sub {{ font-size: 13px; fill: var(--text2); }}
+      .label {{ font-size: 12px; fill: var(--text2); }}
+      .stat {{ font-size: 26px; font-weight: 600; fill: var(--text); }}
+      .detail {{ font-size: 11px; fill: var(--text2); }}
+      .panelTitle {{ font-size: 14px; font-weight: 600; fill: var(--text); }}
+      .axis {{ font-size: 10px; fill: var(--text2); }}
+      .value {{ font-size: 11px; font-weight: 600; fill: var(--text); }}
+      .legend {{ font-size: 12px; fill: var(--text); }}
+      .legendPct {{ font-size: 12px; font-weight: 600; fill: var(--text); text-anchor: end; }}
+      {series_rules}
+      .other {{ fill: var(--other); }}
+      .partial {{ opacity: 0.45; }}
     </style>
   </defs>"""
 
 
-def render_svg_stats(card: MetricsCard, net_sign: str, net_lines: int) -> str:
-    return f"""  {stat_box(54, card.total_commits, "COMMITS")}
-  {stat_box(260, card.avg_commits_per_day, "COMMITS / DAY")}
-  {stat_box(466, format_compact(card.avg_lines_per_day), "LINES CHANGED / DAY")}
-  {stat_box(672, card.active_days, "ACTIVE DAYS", width=194)}
-
-  <text x="54" y="232" class="muted">Repos: {card.repo_count} original ({card.public_repos} public / {card.private_repos} private)</text>
-  <text x="314" y="232" class="muted">Source LOC: {format_compact(card.source_loc)}</text>
-  <text x="484" y="232" class="muted">Added: +{format_compact(card.total_additions)}</text>
-  <text x="640" y="232" class="muted">Deleted: -{format_compact(card.total_deletions)}</text>
-  <text x="790" y="232" class="muted">Net: {net_sign}{format_compact(abs(net_lines))}</text>"""
-
-
-def render_chart_panel(
-    title: str,
-    x: int,
-    now_text: str,
-    area_path: str,
-    fill_url: str,
-    line_path: str,
-    line_color: str,
-    peak_text: str,
-    ticks: str,
-) -> str:
-    return f"""  <g>
-    <rect x="{x}" y="256" width="390" height="172" rx="16" fill="#0f1724" stroke="#253246"/>
-    <text x="{x + 20}" y="282" class="panelTitle">{escape(title)}</text>
-    <text x="{x + 360}" y="282" class="note" text-anchor="end">{escape(now_text)}</text>
-    {chart_grid(x + 20, x + 360)}
-    <path d="{area_path}" fill="{fill_url}"/>
-    <path d="{line_path}" stroke="{line_color}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-    <text x="{x + 20}" y="397" class="axis">0</text><text x="{x + 360}" y="397" class="axis" text-anchor="end">{escape(peak_text)}</text>
-    {ticks}
-  </g>"""
-
-
-def render_svg(card: MetricsCard) -> str:
-    commit_values = [month.commits_per_day for month in card.monthly]
-    line_values = [month.lines_per_day for month in card.monthly]
-    commit_line, commit_area, commit_max = line_path(commit_values, 74, 298, 340, 86)
-    changed_line, changed_area, changed_max = line_path(line_values, 506, 298, 340, 86)
-    best_commit = max(card.monthly, key=lambda month: month.commits_per_day) if card.monthly else None
-    best_changed = max(card.monthly, key=lambda month: month.lines_per_day) if card.monthly else None
-    latest = card.monthly[-1] if card.monthly else MonthMetric("", "", 1, 0, 0, 0)
-
-    commit_ticks = chart_ticks(card.monthly, 74)
-    changed_ticks = chart_ticks(card.monthly, 506)
-    language_bar, language_legend = render_language_mix(card.languages)
-    net_lines = card.total_additions - card.total_deletions
-    net_sign = "+" if net_lines >= 0 else "-"
-    best_text = ""
-    if best_commit and best_changed:
-        best_text = f"Best months: {escape(best_commit.month)} commits, {escape(best_changed.month)} line changes"
-
-    return f"""<svg width="{CARD_WIDTH}" height="{CARD_HEIGHT}" viewBox="0 0 {CARD_WIDTH} {CARD_HEIGHT}" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc">
-  <title id="title">Private-inclusive GitHub code velocity metrics for {escape(card.owner)}</title>
-  <desc id="desc">{card.total_commits} authored commits, {format_compact(card.total_changed)} lines changed, {card.avg_commits_per_day} commits per day, {format_compact(card.avg_lines_per_day)} lines changed per day, and language percentages by source lines of code.</desc>
-  {render_svg_defs()}
-  <rect x="16" y="16" width="888" height="608" rx="22" fill="url(#card)" stroke="#303c4d" filter="url(#shadow)"/>
-  <rect x="44" y="40" width="832" height="4" rx="2" fill="url(#accent)"/>
-  <text x="54" y="80" class="title">Code velocity</text>
-  <text x="54" y="103" class="sub">Private-inclusive GitHub API snapshot - {escape(card.period_label)} - language mix by source LOC</text>
-  <text x="852" y="80" class="note" text-anchor="end">Updated {escape(card.updated_label)}</text>
-
-{render_svg_stats(card, net_sign, net_lines)}
-
-{render_chart_panel(
-      "Commits/day monthly average",
-      54,
-      f"now {latest.commits_per_day:g}",
-      commit_area,
-      "url(#commitFill)",
-      commit_line,
-      "#58a6ff",
-      f"peak {commit_max:g}",
-      commit_ticks,
-  )}
-
-{render_chart_panel(
-      "Lines changed/day monthly average",
-      486,
-      f"now {format_compact(latest.lines_per_day)}",
-      changed_area,
-      "url(#lineFill)",
-      changed_line,
-      "#f97316",
-      f"peak {format_compact(changed_max)}",
-      changed_ticks,
-  )}
-
-  <text x="54" y="472" class="label">SOURCE LOC MIX</text>
-  <text x="866" y="472" class="muted" text-anchor="end">{best_text}</text>
-  <g clip-path="url(#langClip)"><rect x="54" y="504" width="812" height="14" fill="#212b3a"/>{language_bar}</g>
-  <rect x="54" y="504" width="812" height="14" rx="7" stroke="#303c4d"/>
-  {language_legend}
-</svg>
-"""
-
-
-def stat_box(x: int, value: Any, label: str, width: int = 190) -> str:
+def stat_box(x: int, value: Any, label: str, width: int = 202, detail: str = "") -> str:
+    detail_text = f'<text x="{x + 16}" y="176" class="detail">{escape(detail)}</text>' if detail else ""
     return f"""<g>
-    <rect x="{x}" y="128" width="{width}" height="74" rx="14" fill="#151c28" stroke="#2a3544"/>
-    <text x="{x + 20}" y="161" class="stat">{escape(str(value))}</text><text x="{x + 20}" y="184" class="label">{escape(label)}</text>
+    <rect x="{x}" y="104" width="{width}" height="86" rx="8" class="tile"/>
+    <text x="{x + 16}" y="128" class="label">{escape(label)}</text><text x="{x + 16}" y="158" class="stat">{escape(str(value))}</text>{detail_text}
   </g>"""
 
 
-def chart_grid(start_x: int, end_x: int) -> str:
-    return (
-        f'<line x1="{start_x}" y1="298" x2="{end_x}" y2="298" stroke="#263244"/>'
-        f'<line x1="{start_x}" y1="341" x2="{end_x}" y2="341" stroke="#263244"/>'
-        f'<line x1="{start_x}" y1="384" x2="{end_x}" y2="384" stroke="#263244"/>'
+def render_svg_stats(card: MetricsCard) -> str:
+    repo_word = "repository" if card.repo_count == 1 else "repositories"
+    return f"""  {stat_box(32, format_compact(card.total_commits), "Commits", detail=f"{card.avg_commits_per_day:g} per day on average")}
+  {stat_box(250, card.active_days, "Active days", detail="Days with at least one commit")}
+  {stat_box(468, format_compact(card.total_changed), "Lines changed", detail=f"+{format_compact(card.total_additions)} added, -{format_compact(card.total_deletions)} deleted")}
+  {stat_box(686, format_compact(card.source_loc), "Source lines of code", detail=f"Across {card.repo_count} {repo_word}")}"""
+
+
+def chart_grid(start_x: float, end_x: float) -> str:
+    mid = (PLOT_TOP + PLOT_BASE) // 2
+    return "".join(
+        f'<line x1="{start_x}" y1="{y}" x2="{end_x}" y2="{y}" class="grid"/>' for y in (PLOT_TOP, mid, PLOT_BASE)
     )
 
 
-def chart_ticks(monthly: list[MonthMetric], start_x: int) -> str:
-    ticks = []
-    for index, month in enumerate(monthly):
-        if index % 2 != 0 and index != len(monthly) - 1:
-            continue
-        x = round(start_x + (340 / max(1, len(monthly) - 1)) * index, 1)
-        ticks.append(f'<text x="{x}" y="410" class="axis" text-anchor="middle">{escape(month.label)}</text>')
-    return "\n    ".join(ticks)
+def render_column_chart(title: str, x: int, monthly: list[MonthMetric], values: list[float], series_class: str) -> str:
+    """One measure per month as columns on a zero baseline, with the peak month labeled."""
+    plot_x = x + CHART_AXIS_WIDTH
+    plot_width = CHART_WIDTH - CHART_AXIS_WIDTH
+    plot_height = PLOT_BASE - PLOT_TOP
+    top_value = nice_ceiling(max(values, default=0))
+    slot = plot_width / max(1, len(values))
+    bar_width = min(24.0, max(4.0, slot - 8))
+    peak_index = max(range(len(values)), key=lambda index: values[index]) if values and max(values) > 0 else None
+    partial_last = bool(monthly) and is_partial_month(monthly[-1])
+
+    mid = (PLOT_TOP + PLOT_BASE) // 2
+    parts = [
+        f'<text x="{x}" y="240" class="panelTitle">{escape(title)}</text>',
+        chart_grid(plot_x, plot_x + plot_width),
+        f'<text x="{plot_x - 8}" y="{PLOT_TOP + 4}" class="axis" text-anchor="end">{format_compact(top_value)}</text>',
+        f'<text x="{plot_x - 8}" y="{mid + 4}" class="axis" text-anchor="end">{format_compact(top_value / 2)}</text>',
+        f'<text x="{plot_x - 8}" y="{PLOT_BASE + 4}" class="axis" text-anchor="end">0</text>',
+    ]
+    if partial_last:
+        parts.append(
+            f'<text x="{x + CHART_WIDTH}" y="240" class="sub" text-anchor="end">'
+            f"{escape(monthly[-1].label)} is month to date</text>"
+        )
+    for index, (month, value) in enumerate(zip(monthly, values)):
+        center = plot_x + slot * (index + 0.5)
+        if value > 0:
+            height = max(2.0, value / top_value * plot_height)
+            bar_top = PLOT_BASE - height
+            css = series_class + (" partial" if partial_last and index == len(values) - 1 else "")
+            parts.append(
+                f'<path d="{column_path(center - bar_width / 2, bar_top, bar_width, PLOT_BASE)}" class="{css}"/>'
+            )
+            if index == peak_index:
+                parts.append(
+                    f'<text x="{round(center, 1)}" y="{round(bar_top - 6, 1)}" class="value" text-anchor="middle">'
+                    f"{format_compact(value)}</text>"
+                )
+        parts.append(
+            f'<text x="{round(center, 1)}" y="{PLOT_BASE + 18}" class="axis" text-anchor="middle">{escape(month.label)}</text>'
+        )
+    return "  <g>\n    " + "\n    ".join(parts) + "\n  </g>"
 
 
 def render_language_mix(languages: list[LanguageMetric]) -> tuple[str, str]:
-    bar_x = 54
-    bar_y = 504
-    bar_width = 812
-    cursor = bar_x
+    bar_x = CARD_PADDING
+    bar_y = 470
+    bar_width = CARD_WIDTH - 2 * CARD_PADDING
+    gap = 2
+    available = bar_width - gap * max(0, len(languages) - 1)
+    cursor = float(bar_x)
     segments = []
     legend = []
-    fallback = ["#58a6ff", "#ff7b72", "#a5d6ff", "#d2a8ff", "#7ee787", "#f2cc60"]
+    column_width = bar_width / 3
+    series_index = 0
     for index, language in enumerate(languages):
-        color = LANG_COLORS.get(language.name, fallback[index % len(fallback)])
+        if language.name == "Other" or series_index >= len(SERIES_LIGHT):
+            css = "other"
+        else:
+            series_index += 1
+            css = f"s{series_index}"
         if index == len(languages) - 1:
             width = (bar_x + bar_width) - cursor
         else:
-            width = max(3, round(bar_width * language.percent / 100, 1))
-        segments.append(f'<rect x="{cursor}" y="{bar_y}" width="{width}" height="14" fill="{color}"/>')
-        cursor += width
-        x = 62 + (index % 3) * 270
-        y = 548 + math.floor(index / 3) * 24
+            width = max(3.0, round(available * language.percent / 100, 1))
+        segments.append(f'<rect x="{round(cursor, 1)}" y="{bar_y}" width="{round(width, 1)}" height="12" class="{css}"/>')
+        cursor += width + gap
+        x = round(bar_x + (index % 3) * column_width, 1)
+        y = 510 + math.floor(index / 3) * 24
         legend.append(
-            f'<circle cx="{x}" cy="{y - 5}" r="5.5" fill="{color}"/>'
-            f'<text x="{x + 14}" y="{y}" class="legend">{escape(language.name)}</text>'
-            f'<text x="{x + 190}" y="{y}" class="legendPct">{language.percent:g}%</text>'
+            f'<rect x="{x}" y="{y - 10}" width="10" height="10" rx="2" class="{css}"/>'
+            f'<text x="{x + 18}" y="{y}" class="legend">{escape(language.name)}</text>'
+            f'<text x="{round(x + column_width - 85, 1)}" y="{y}" class="legendPct">{language.percent:g}%</text>'
         )
     return "\n    ".join(segments), "\n  ".join(legend)
+
+
+def render_svg(card: MetricsCard) -> str:
+    language_bar, language_legend = render_language_mix(card.languages)
+    repo_word = "repository" if card.repo_count == 1 else "repositories"
+    subtitle = (
+        f"{card.period_label.replace('-', ' to ')} · {card.repo_count} {repo_word} "
+        f"({card.public_repos} public, {card.private_repos} private)"
+    )
+    commits_chart = render_column_chart(
+        "Commits per month", CARD_PADDING, card.monthly, [month.commits for month in card.monthly], "s1"
+    )
+    changed_chart = render_column_chart(
+        "Lines changed per month",
+        CARD_WIDTH - CARD_PADDING - CHART_WIDTH,
+        card.monthly,
+        [month.changed for month in card.monthly],
+        "s2",
+    )
+
+    return f"""<svg width="{CARD_WIDTH}" height="{CARD_HEIGHT}" viewBox="0 0 {CARD_WIDTH} {CARD_HEIGHT}" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc">
+  <title id="title">GitHub code activity for {escape(card.owner)}</title>
+  <desc id="desc">{card.total_commits} authored commits, {format_compact(card.total_changed)} lines changed, {card.avg_commits_per_day} commits per day, {format_compact(card.avg_lines_per_day)} lines changed per day, and language percentages by source lines of code.</desc>
+  {render_svg_defs()}
+  <rect x="0.5" y="0.5" width="{CARD_WIDTH - 1}" height="{CARD_HEIGHT - 1}" rx="12" class="surface"/>
+  <text x="{CARD_PADDING}" y="56" class="title">Code activity</text>
+  <text x="{CARD_PADDING}" y="80" class="sub">{escape(subtitle)}</text>
+  <text x="{CARD_WIDTH - CARD_PADDING}" y="56" class="sub" text-anchor="end">Updated {escape(card.updated_label)}</text>
+
+{render_svg_stats(card)}
+
+{commits_chart}
+
+{changed_chart}
+
+  <text x="{CARD_PADDING}" y="452" class="panelTitle">Language mix by source lines of code</text>
+  <g clip-path="url(#langClip)">{language_bar}</g>
+  {language_legend}
+</svg>
+"""
 
 
 def write_svg(path: Path, svg: str) -> None:
@@ -989,7 +1019,7 @@ def load_fixture(path: Path) -> tuple[list[Repository], list[CommitStat], LocMet
 
 
 def parse_args(argv: list[str]) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Generate a GitHub code velocity SVG.")
+    parser = argparse.ArgumentParser(description="Generate a GitHub code activity SVG.")
     parser.add_argument("--user", default=os.getenv("GITHUB_REPOSITORY_OWNER"), help="GitHub username or org.")
     parser.add_argument("--output", default="assets/code-metrics.svg", help="SVG output path.")
     parser.add_argument("--months", type=int, default=12, help="Number of months to include.")

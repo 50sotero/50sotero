@@ -22,31 +22,81 @@ class GenerateCodeMetricsTests(unittest.TestCase):
         self.assertNotIn("A & B", svg)
 
     def test_stat_box_renders_svg_group(self):
-        svg = metrics.stat_box(54, 1234, "COMMITS", width=150)
+        svg = metrics.stat_box(54, 1234, "Commits", width=150, detail="3 per day")
         self.assertIn('<rect x="54"', svg)
         self.assertIn('width="150"', svg)
         self.assertIn(">1234<", svg)
-        self.assertIn(">COMMITS<", svg)
+        self.assertIn(">Commits<", svg)
+        self.assertIn(">3 per day<", svg)
         self.assertTrue(svg.startswith("<g>"))
         self.assertTrue(svg.endswith("</g>"))
 
-    def test_line_path_single_value(self):
-        line, area, max_val = metrics.line_path([10.0], 0, 0, 100, 100)
-        self.assertEqual(line, "M 0.0 0.0")
-        self.assertEqual(area, "M 0.0 0.0 L 0.0 100 L 0.0 100 Z")
-        self.assertEqual(max_val, 10.0)
+    def test_stat_box_omits_empty_detail(self):
+        svg = metrics.stat_box(54, 1, "Commits")
+        self.assertNotIn('class="detail"', svg)
 
-    def test_line_path_multiple_values(self):
-        line, area, max_val = metrics.line_path([0.0, 5.0, 10.0], 0, 0, 100, 100)
-        self.assertEqual(line, "M 0.0 100.0 L 50.0 50.0 L 100.0 0.0")
-        self.assertEqual(area, "M 0.0 100.0 L 50.0 50.0 L 100.0 0.0 L 100.0 100 L 0.0 100 Z")
-        self.assertEqual(max_val, 10.0)
+    def test_nice_ceiling_rounds_up_to_clean_values(self):
+        self.assertEqual(metrics.nice_ceiling(0), 1.0)
+        self.assertEqual(metrics.nice_ceiling(0.4), 0.5)
+        self.assertEqual(metrics.nice_ceiling(7), 10.0)
+        self.assertEqual(metrics.nice_ceiling(23), 25.0)
+        self.assertEqual(metrics.nice_ceiling(50), 50.0)
+        self.assertEqual(metrics.nice_ceiling(4300), 5000.0)
 
-    def test_line_path_max_value(self):
-        line, area, max_val = metrics.line_path([0.5], 0, 0, 100, 100)
-        self.assertEqual(line, "M 0.0 50.0")
-        self.assertEqual(area, "M 0.0 50.0 L 0.0 100 L 0.0 100 Z")
-        self.assertEqual(max_val, 1)
+    def test_column_path_rounds_only_the_data_end(self):
+        path = metrics.column_path(10, 20, 20, 100)
+        self.assertTrue(path.startswith("M 10 100 L 10 24.0"))
+        self.assertIn("Q 10 20 14.0 20", path)
+        self.assertTrue(path.endswith("L 30 100 Z"))
+
+    def test_column_path_clamps_radius_for_short_columns(self):
+        path = metrics.column_path(0, 98, 20, 100)
+        self.assertIn("Q 0 98 2 98", path)
+
+    def test_is_partial_month(self):
+        self.assertTrue(metrics.is_partial_month(metrics.MonthMetric("Dec", "2026-12", 10, 0, 0, 0)))
+        self.assertFalse(metrics.is_partial_month(metrics.MonthMetric("Nov", "2026-11", 30, 0, 0, 0)))
+        self.assertFalse(metrics.is_partial_month(metrics.MonthMetric("", "", 1, 0, 0, 0)))
+
+    def test_render_column_chart_labels_peak_and_marks_partial_month(self):
+        monthly = [
+            metrics.MonthMetric("Oct", "2026-10", 31, 4, 10, 0),
+            metrics.MonthMetric("Nov", "2026-11", 30, 40, 10, 0),
+            metrics.MonthMetric("Dec", "2026-12", 10, 8, 10, 0),
+        ]
+        svg = metrics.render_column_chart("Commits per month", 32, monthly, [4, 40, 8], "s1")
+        self.assertEqual(svg.count("<path"), 3)
+        self.assertEqual(svg.count('class="value"'), 1)
+        self.assertIn(">40</text>", svg)
+        self.assertIn("Dec is month to date", svg)
+        self.assertEqual(svg.count("s1 partial"), 1)
+        self.assertIn(">50</text>", svg)
+
+    def test_render_column_chart_skips_zero_months(self):
+        monthly = [metrics.MonthMetric("Jan", "2026-01", 31, 0, 0, 0)]
+        svg = metrics.render_column_chart("Commits per month", 32, monthly, [0], "s1")
+        self.assertNotIn("<path", svg)
+        self.assertNotIn('class="value"', svg)
+        self.assertIn(">Jan</text>", svg)
+
+    def test_render_language_mix_uses_fixed_slots_and_gray_for_other(self):
+        languages = [
+            metrics.LanguageMetric("Python", 60, 60.0, 2),
+            metrics.LanguageMetric("SQL", 30, 30.0, 1),
+            metrics.LanguageMetric("Other", 10, 10.0, 1),
+        ]
+        bar, legend = metrics.render_language_mix(languages)
+        self.assertEqual(bar.count("<rect"), 3)
+        self.assertIn('class="s1"', bar)
+        self.assertIn('class="s2"', bar)
+        self.assertIn('class="other"', bar)
+        self.assertNotIn('class="s3"', bar)
+        self.assertIn("60%", legend)
+        # Segments end flush with the right edge of the bar.
+        last = bar.split("<rect")[-1]
+        x = float(last.split('x="')[1].split('"')[0])
+        width = float(last.split('width="')[1].split('"')[0])
+        self.assertAlmostEqual(x + width, metrics.CARD_WIDTH - metrics.CARD_PADDING, places=1)
 
     def test_strip_block_comments(self):
         # Language with no block comments
@@ -453,12 +503,11 @@ class GenerateCodeMetricsTests(unittest.TestCase):
 
     def test_chart_grid(self):
         result = metrics.chart_grid(10, 20)
-        expected = (
-            '<line x1="10" y1="298" x2="20" y2="298" stroke="#263244"/>'
-            '<line x1="10" y1="341" x2="20" y2="341" stroke="#263244"/>'
-            '<line x1="10" y1="384" x2="20" y2="384" stroke="#263244"/>'
-        )
-        self.assertEqual(result, expected)
+        self.assertEqual(result.count("<line"), 3)
+        self.assertIn(f'y1="{metrics.PLOT_TOP}"', result)
+        self.assertIn(f'y1="{metrics.PLOT_BASE}"', result)
+        self.assertIn('x1="10"', result)
+        self.assertIn('x2="20"', result)
 
     def test_render_svg_uses_source_loc_mix(self):
         card = metrics.MetricsCard(
@@ -488,10 +537,15 @@ class GenerateCodeMetricsTests(unittest.TestCase):
 
         svg = metrics.render_svg(card)
 
-        self.assertIn("SOURCE LOC MIX", svg)
+        self.assertIn("Language mix by source lines of code", svg)
         self.assertIn("Python", svg)
         self.assertIn("75%", svg)
-        self.assertIn("Source LOC: 120", svg)
+        self.assertIn(">Source lines of code<", svg)
+        self.assertIn(">120<", svg)
+        self.assertIn("3 repositories (2 public, 1 private)", svg)
+        self.assertIn("prefers-color-scheme: dark", svg)
+        self.assertIn("Commits per month", svg)
+        self.assertIn("Lines changed per month", svg)
 
     def test_safe_redirect_handler_strips_auth_header_on_cross_host(self):
         import urllib.request

@@ -8,16 +8,21 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: code-metrics
+  cancel-in-progress: false
+
 jobs:
   generate:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
 
     steps:
       - name: Check out profile repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.x"
 
@@ -25,9 +30,10 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           METRICS_TOKEN: ${{ secrets.METRICS_TOKEN }}
+          METRICS_USER: ${{ github.repository_owner }}
         run: |
           python scripts/generate_code_metrics.py \
-            --user "${{ github.repository_owner }}" \
+            --user "$METRICS_USER" \
             --output assets/code-metrics.svg
 
       - name: Commit updated card
