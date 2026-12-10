@@ -1,6 +1,6 @@
 <svg width="920" height="556" viewBox="0 0 920 556" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc">
   <title id="title">GitHub code activity for 50sotero</title>
-  <desc id="desc">171 authored commits, 269k lines changed, 0.5 commits per day, 782 lines changed per day, and language percentages by source lines of code.</desc>
+  <desc id="desc">172 authored commits, 270.1k lines changed, 0.5 commits per day, 785 lines changed per day, and language percentages by source lines of code.</desc>
   <defs>
     <clipPath id="langClip"><rect x="32" y="470" width="856" height="12" rx="6"/></clipPath>
     <style>
@@ -38,19 +38,19 @@
 
   <g>
     <rect x="32" y="104" width="202" height="86" rx="8" class="tile"/>
-    <text x="48" y="128" class="label">Commits</text><text x="48" y="158" class="stat">171</text><text x="48" y="176" class="detail">0.5 per day on average</text>
+    <text x="48" y="128" class="label">Commits</text><text x="48" y="158" class="stat">172</text><text x="48" y="176" class="detail">0.5 per day on average</text>
   </g>
   <g>
     <rect x="250" y="104" width="202" height="86" rx="8" class="tile"/>
-    <text x="266" y="128" class="label">Active days</text><text x="266" y="158" class="stat">46</text><text x="266" y="176" class="detail">Days with at least one commit</text>
+    <text x="266" y="128" class="label">Active days</text><text x="266" y="158" class="stat">47</text><text x="266" y="176" class="detail">Days with at least one commit</text>
   </g>
   <g>
     <rect x="468" y="104" width="202" height="86" rx="8" class="tile"/>
-    <text x="484" y="128" class="label">Lines changed</text><text x="484" y="158" class="stat">269k</text><text x="484" y="176" class="detail">+259.6k added, -9.4k deleted</text>
+    <text x="484" y="128" class="label">Lines changed</text><text x="484" y="158" class="stat">270.1k</text><text x="484" y="176" class="detail">+260.1k added, -10k deleted</text>
   </g>
   <g>
     <rect x="686" y="104" width="202" height="86" rx="8" class="tile"/>
-    <text x="702" y="128" class="label">Source lines of code</text><text x="702" y="158" class="stat">221.8k</text><text x="702" y="176" class="detail">Across 29 repositories</text>
+    <text x="702" y="128" class="label">Source lines of code</text><text x="702" y="158" class="stat">221.9k</text><text x="702" y="176" class="detail">Across 29 repositories</text>
   </g>
 
   <g>
@@ -83,6 +83,7 @@
     <text x="364.2" y="404" class="axis" text-anchor="middle">Oct</text>
     <path d="M 383.3 386 L 383.3 313.1 Q 383.3 309.1 387.3 309.1 L 401.7 309.1 Q 405.7 309.1 405.7 313.1 L 405.7 386 Z" class="s1"/>
     <text x="394.5" y="404" class="axis" text-anchor="middle">Nov</text>
+    <path d="M 413.7 386 L 413.7 386.0 Q 413.7 383.5 416.2 383.5 L 433.5 383.5 Q 436.0 383.5 436.0 386.0 L 436.0 386 Z" class="s1 partial"/>
     <text x="424.8" y="404" class="axis" text-anchor="middle">Dec</text>
   </g>
 
@@ -116,17 +117,18 @@
     <text x="812.2" y="404" class="axis" text-anchor="middle">Oct</text>
     <path d="M 831.3 386 L 831.3 343.2 Q 831.3 339.2 835.3 339.2 L 849.7 339.2 Q 853.7 339.2 853.7 343.2 L 853.7 386 Z" class="s2"/>
     <text x="842.5" y="404" class="axis" text-anchor="middle">Nov</text>
+    <path d="M 861.7 386 L 861.7 386.0 Q 861.7 384.0 863.7 384.0 L 882.0 384.0 Q 884.0 384.0 884.0 386.0 L 884.0 386 Z" class="s2 partial"/>
     <text x="872.8" y="404" class="axis" text-anchor="middle">Dec</text>
   </g>
 
   <text x="32" y="452" class="panelTitle">Language mix by source lines of code</text>
-  <g clip-path="url(#langClip)"><rect x="32.0" y="470" width="231.0" height="12" class="s1"/>
-    <rect x="265.0" y="470" width="223.3" height="12" class="s2"/>
-    <rect x="490.3" y="470" width="178.5" height="12" class="s3"/>
-    <rect x="670.8" y="470" width="95.6" height="12" class="s4"/>
-    <rect x="768.4" y="470" width="66.8" height="12" class="s5"/>
-    <rect x="837.2" y="470" width="50.8" height="12" class="other"/></g>
-  <rect x="32.0" y="500" width="10" height="10" rx="2" class="s1"/><text x="50.0" y="510" class="legend">Python</text><text x="232.3" y="510" class="legendPct">27.3%</text>
+  <g clip-path="url(#langClip)"><rect x="32.0" y="470" width="231.8" height="12" class="s1"/>
+    <rect x="265.8" y="470" width="223.3" height="12" class="s2"/>
+    <rect x="491.1" y="470" width="178.5" height="12" class="s3"/>
+    <rect x="671.6" y="470" width="95.6" height="12" class="s4"/>
+    <rect x="769.2" y="470" width="66.8" height="12" class="s5"/>
+    <rect x="838.0" y="470" width="50.0" height="12" class="other"/></g>
+  <rect x="32.0" y="500" width="10" height="10" rx="2" class="s1"/><text x="50.0" y="510" class="legend">Python</text><text x="232.3" y="510" class="legendPct">27.4%</text>
   <rect x="317.3" y="500" width="10" height="10" rx="2" class="s2"/><text x="335.3" y="510" class="legend">C#</text><text x="517.6" y="510" class="legendPct">26.4%</text>
   <rect x="602.7" y="500" width="10" height="10" rx="2" class="s3"/><text x="620.7" y="510" class="legend">PowerShell</text><text x="803.0" y="510" class="legendPct">21.1%</text>
   <rect x="32.0" y="524" width="10" height="10" rx="2" class="s4"/><text x="50.0" y="534" class="legend">HTML</text><text x="232.3" y="534" class="legendPct">11.3%</text>
