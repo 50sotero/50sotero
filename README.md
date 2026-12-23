@@ -47,5 +47,5 @@ Senior Data Engineer at **Geely Technology Europe** (through Software by Quokka)
 ## Background
 
 - **Databricks Certified Data Engineer Associate**, issued February 2025 and valid until February 2027.
-- **BSc in Computer Science**, Universidade Federal de Alagoas, Brazil.
+- **Studied BSc in Computer Science** at Universidade Federal de Alagoas, Brazil.
 - **Published research** at CSEDU 2019 on educational technologies in medical education, after earlier NLP research on chatbot interactions.
